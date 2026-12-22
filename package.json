@@ -6,6 +6,14 @@
   "description": "A romantic 3D particle Christmas tree interactive greeting card built with Three.js, custom GLSL shaders, and a pure Web Audio crystal music box.",
   "author": "Noah",
   "license": "MIT",
+  "homepage": "https://noah-wei.github.io/Aurora-Particle-Christmas-Tree/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Noah-Wei/Aurora-Particle-Christmas-Tree.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Noah-Wei/Aurora-Particle-Christmas-Tree/issues"
+  },
   "keywords": [
     "christmas",
     "christmas-tree",

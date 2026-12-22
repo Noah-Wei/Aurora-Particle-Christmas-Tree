@@ -6,6 +6,7 @@
 
 *基于 Three.js + 自定义 GLSL 着色器 + 纯 Web Audio 八音盒构建 · 零外部 CDN 依赖 · 手机微信与桌面端双端丝滑体验*
 
+[![CI](https://github.com/Noah-Wei/Aurora-Particle-Christmas-Tree/actions/workflows/ci.yml/badge.svg)](https://github.com/Noah-Wei/Aurora-Particle-Christmas-Tree/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Three.js](https://img.shields.io/badge/Three.js-0.174-000000?style=flat-square&logo=threedotjs&logoColor=white)](https://threejs.org/)
 [![Vite](https://img.shields.io/badge/Vite-6.2-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
@@ -135,18 +136,18 @@ npm run preview
 
 本项目已内置 [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) 与相对路径构建配置（`base: './'`），推送到 GitHub 即可免费自动上线：
 
-1. 将代码推送到你的 GitHub 仓库 `main` 分支：
+1. 将代码推送到仓库 `main` 分支：
    ```bash
    git init -b main
    git add .
    git commit -m "feat: initial 3D aurora particle christmas card"
-   git remote add origin https://github.com/<你的用户名>/<仓库名>.git
+   git remote add origin https://github.com/Noah-Wei/Aurora-Particle-Christmas-Tree.git
    git push -u origin main
    ```
 2. 进入 GitHub 仓库页面：**Settings → Pages → Build and deployment → Source**，选择 **`GitHub Actions`**。
 3. 等待 Actions 中的 **Deploy to GitHub Pages** 工作流运行完成（约 1 分钟），即可获得永久可访问的 HTTPS 链接：
    ```text
-   https://<你的用户名>.github.io/<仓库名>/
+   https://noah-wei.github.io/Aurora-Particle-Christmas-Tree/
    ```
 
 ### 方式二：个人云服务器 + 1Panel 面板部署（推荐国内访问）
