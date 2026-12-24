@@ -7,11 +7,18 @@
 *基于 Three.js + 自定义 GLSL 着色器 + 纯 Web Audio 八音盒 + 本地托管 MediaPipe 手势识别构建 · 零外部 CDN 依赖 · 桌面端与手机微信丝滑体验*
 
 [![CI](https://github.com/Noah-Wei/Aurora-Particle-Christmas-Tree/actions/workflows/ci.yml/badge.svg)](https://github.com/Noah-Wei/Aurora-Particle-Christmas-Tree/actions/workflows/ci.yml)
+[![Deploy](https://github.com/Noah-Wei/Aurora-Particle-Christmas-Tree/actions/workflows/deploy.yml/badge.svg)](https://github.com/Noah-Wei/Aurora-Particle-Christmas-Tree/actions/workflows/deploy.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Three.js](https://img.shields.io/badge/Three.js-0.174-000000?style=flat-square&logo=threedotjs&logoColor=white)](https://threejs.org/)
 [![Vite](https://img.shields.io/badge/Vite-6.2-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-Local_WASM-0097A7?style=flat-square)](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)
 [![License: MIT](https://img.shields.io/badge/License-MIT-e8cfa0?style=flat-square)](./LICENSE)
+
+<br />
+
+[![Live Demo](https://img.shields.io/badge/LIVE_DEMO-Open_3D_Christmas_Tree-0f7b53?style=for-the-badge&labelColor=0b1936)](https://noah-wei.github.io/Aurora-Particle-Christmas-Tree/)
+
+**[🎄 点击立即在线预览 → https://noah-wei.github.io/Aurora-Particle-Christmas-Tree/](https://noah-wei.github.io/Aurora-Particle-Christmas-Tree/)**
 
 </div>
 
