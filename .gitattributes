@@ -17,3 +17,5 @@
 *.webp binary
 *.ico binary
 *.woff2 binary
+*.wasm binary
+*.task binary

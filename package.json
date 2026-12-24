@@ -1,9 +1,9 @@
 {
   "name": "aurora-particle-christmas-card",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "A romantic 3D particle Christmas tree interactive greeting card built with Three.js, custom GLSL shaders, and a pure Web Audio crystal music box.",
+  "description": "A romantic 3D particle Christmas tree interactive greeting card with dual themes, star-pen calligraphy, local MediaPipe hand gestures, a pure Web Audio music box, and a hidden Harbin winter Easter egg.",
   "author": "Noah",
   "license": "MIT",
   "homepage": "https://noah-wei.github.io/Aurora-Particle-Christmas-Tree/",
@@ -22,7 +22,10 @@
     "glsl",
     "particles",
     "greeting-card",
-    "web-audio"
+    "web-audio",
+    "mediapipe",
+    "hand-tracking",
+    "harbin"
   ],
   "scripts": {
     "dev": "vite",
@@ -31,6 +34,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
     "three": "^0.174.0"
   },
   "devDependencies": {

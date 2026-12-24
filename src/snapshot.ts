@@ -1,4 +1,5 @@
 import type { CardConfig } from './cardConfig';
+import type { TreeTheme } from './scene/treeGeometry';
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -72,26 +73,31 @@ function wrapMultilineText(
 }
 
 /**
- * Compose a crisp 1080x1620 Midnight Champagne Gold commemorative card PNG combining
- * the live 3D particle Christmas tree frame with refined satin-gold typography.
+ * Compose a crisp 1080x1620 commemorative greeting card PNG matching either
+ * the Emerald Pine & Gold theme or the Frosted Silver-Blue theme.
  */
-export async function generateCardSnapshot(sceneDataUrl: string, config: CardConfig): Promise<string> {
+export async function generateCardSnapshot(
+  sceneDataUrl: string,
+  config: CardConfig,
+  theme: TreeTheme = 'emerald'
+): Promise<string> {
   const W = 1080;
   const H = 1620;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
+  const isEmerald = theme === 'emerald';
 
-  // 1. Deep Nordic winter aurora backdrop
+  // 1. Deep nocturnal backdrop
   const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-  bgGrad.addColorStop(0, '#050c1b');
-  bgGrad.addColorStop(0.5, '#0b1830');
-  bgGrad.addColorStop(1, '#061020');
+  bgGrad.addColorStop(0, isEmerald ? '#040919' : '#050c1b');
+  bgGrad.addColorStop(0.5, isEmerald ? '#08142b' : '#0b1830');
+  bgGrad.addColorStop(1, isEmerald ? '#040916' : '#061020');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, W, H);
 
-  // 2. Draw live 3D Christmas tree frame centered with cover fit
+  // 2. Draw live 3D scene centered with cover fit
   const sceneImg = await loadImage(sceneDataUrl);
   const srcRatio = sceneImg.width / Math.max(1, sceneImg.height);
   const dstRatio = W / H;
@@ -112,66 +118,73 @@ export async function generateCardSnapshot(sceneDataUrl: string, config: CardCon
   }
   ctx.drawImage(sceneImg, drawX, drawY, drawW, drawH);
 
-  // 3. Soft top & bottom midnight vignettes
-  const topFade = ctx.createLinearGradient(0, 0, 0, 340);
-  topFade.addColorStop(0, 'rgba(5, 7, 18, 0.86)');
-  topFade.addColorStop(0.65, 'rgba(5, 7, 18, 0.3)');
-  topFade.addColorStop(1, 'rgba(5, 7, 18, 0)');
+  // 3. Soft top & bottom twilight vignettes
+  const topFade = ctx.createLinearGradient(0, 0, 0, 360);
+  topFade.addColorStop(0, 'rgba(4, 9, 24, 0.88)');
+  topFade.addColorStop(0.65, 'rgba(4, 9, 24, 0.28)');
+  topFade.addColorStop(1, 'rgba(4, 9, 24, 0)');
   ctx.fillStyle = topFade;
-  ctx.fillRect(0, 0, W, 340);
+  ctx.fillRect(0, 0, W, 360);
 
-  const bottomFade = ctx.createLinearGradient(0, H - 520, 0, H);
-  bottomFade.addColorStop(0, 'rgba(5, 7, 18, 0)');
-  bottomFade.addColorStop(0.42, 'rgba(5, 7, 18, 0.58)');
-  bottomFade.addColorStop(1, 'rgba(5, 7, 16, 0.94)');
+  const bottomFade = ctx.createLinearGradient(0, H - 500, 0, H);
+  bottomFade.addColorStop(0, 'rgba(4, 9, 24, 0)');
+  bottomFade.addColorStop(0.45, 'rgba(4, 9, 24, 0.56)');
+  bottomFade.addColorStop(1, 'rgba(4, 9, 22, 0.94)');
   ctx.fillStyle = bottomFade;
-  ctx.fillRect(0, H - 520, W, 520);
+  ctx.fillRect(0, H - 500, W, 500);
 
-  // 4. Fine silver-frost & champagne hairline frame
+  // 4. Delicate hairline frame
   const borderGrad = ctx.createLinearGradient(44, 44, W - 44, H - 44);
-  borderGrad.addColorStop(0, 'rgba(188, 222, 255, 0.44)');
-  borderGrad.addColorStop(0.5, 'rgba(240, 215, 163, 0.36)');
-  borderGrad.addColorStop(1, 'rgba(148, 210, 218, 0.42)');
+  if (isEmerald) {
+    borderGrad.addColorStop(0, 'rgba(255, 224, 166, 0.44)');
+    borderGrad.addColorStop(0.5, 'rgba(104, 214, 168, 0.28)');
+    borderGrad.addColorStop(1, 'rgba(234, 193, 137, 0.44)');
+  } else {
+    borderGrad.addColorStop(0, 'rgba(188, 222, 255, 0.44)');
+    borderGrad.addColorStop(0.5, 'rgba(240, 215, 163, 0.36)');
+    borderGrad.addColorStop(1, 'rgba(148, 210, 218, 0.42)');
+  }
   drawRoundedRect(ctx, 40, 40, W - 80, H - 80, 38);
   ctx.strokeStyle = borderGrad;
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // 5. Top Title & Recipient
+  // 5. Cursive Merry Christmas + Recipient
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   const titleGrad = ctx.createLinearGradient(W * 0.25, 110, W * 0.75, 160);
   titleGrad.addColorStop(0, '#ffffff');
-  titleGrad.addColorStop(0.52, '#dceeff');
-  titleGrad.addColorStop(1, '#f5dfb2');
+  titleGrad.addColorStop(0.52, isEmerald ? '#fff0d2' : '#dceeff');
+  titleGrad.addColorStop(1, isEmerald ? '#ffd48a' : '#f5dfb2');
   ctx.fillStyle = titleGrad;
-  ctx.font = 'italic 400 72px Georgia, "Palatino Linotype", "Times New Roman", serif';
-  ctx.shadowColor = 'rgba(160, 210, 255, 0.34)';
-  ctx.shadowBlur = 18;
-  ctx.fillText('Merry Christmas', W / 2, 134);
+  ctx.font = 'italic 400 76px "Snell Roundhand", "Segoe Script", Georgia, "Palatino Linotype", serif';
+  ctx.shadowColor = isEmerald ? 'rgba(255, 192, 92, 0.5)' : 'rgba(160, 210, 255, 0.4)';
+  ctx.shadowBlur = 22;
+  ctx.fillText('Merry Christmas', W / 2, 136);
   ctx.shadowBlur = 0;
 
-  ctx.strokeStyle = 'rgba(232, 207, 160, 0.34)';
+  ctx.strokeStyle = isEmerald ? 'rgba(234, 193, 137, 0.36)' : 'rgba(188, 222, 255, 0.36)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(W / 2 - 140, 192);
-  ctx.lineTo(W / 2 - 22, 192);
-  ctx.moveTo(W / 2 + 22, 192);
-  ctx.lineTo(W / 2 + 140, 192);
+  ctx.moveTo(W / 2 - 140, 196);
+  ctx.lineTo(W / 2 - 22, 196);
+  ctx.moveTo(W / 2 + 22, 196);
+  ctx.lineTo(W / 2 + 140, 196);
   ctx.stroke();
 
-  ctx.fillStyle = '#e8cfa0';
+  ctx.fillStyle = '#ffe2a8';
   ctx.font = '400 22px "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText('✦', W / 2, 192);
+  ctx.fillText('✦', W / 2, 196);
 
   const recipient = config.to.trim() || '小铄同学';
-  ctx.fillStyle = 'rgba(250, 241, 226, 0.92)';
-  ctx.font = '500 32px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
-  ctx.fillText(`致 ${recipient}`, W / 2, 242);
+  ctx.fillStyle = 'rgba(255, 243, 224, 0.94)';
+  ctx.font = '500 32px "Songti SC", "STSong", "PingFang SC", "Microsoft YaHei", serif';
+  ctx.fillText(`致 ${recipient}`, W / 2, 248);
 
-  // 6. Bottom Frosted Champagne Greeting Card Panel
-  ctx.font = '400 30px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+  // 6. Bottom Poetic Serif Greeting
+  const serifStack = '"Songti SC", "STSong", "PingFang SC", "Microsoft YaHei", serif';
+  ctx.font = `400 30px ${serifStack}`;
   const cardPadX = 62;
   const cardX = 76;
   const cardW = W - cardX * 2;
@@ -181,28 +194,24 @@ export async function generateCardSnapshot(sceneDataUrl: string, config: CardCon
   const lineHeight = 48;
   const hasFrom = Boolean(config.from.trim());
   const contentH = lines.length * lineHeight + (hasFrom ? 66 : 10);
-  const cardH = Math.max(210, contentH + 92);
+  const cardH = Math.max(204, contentH + 88);
   const cardY = H - cardH - 114;
 
   drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 32);
   const panelGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
-  panelGrad.addColorStop(0, 'rgba(15, 19, 38, 0.76)');
-  panelGrad.addColorStop(1, 'rgba(26, 20, 32, 0.72)');
+  panelGrad.addColorStop(0, 'rgba(9, 18, 38, 0.72)');
+  panelGrad.addColorStop(1, 'rgba(14, 20, 38, 0.68)');
   ctx.fillStyle = panelGrad;
   ctx.fill();
 
-  const panelStroke = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
-  panelStroke.addColorStop(0, 'rgba(232, 207, 160, 0.44)');
-  panelStroke.addColorStop(0.5, 'rgba(228, 180, 168, 0.34)');
-  panelStroke.addColorStop(1, 'rgba(212, 173, 106, 0.42)');
-  ctx.strokeStyle = panelStroke;
+  ctx.strokeStyle = isEmerald ? 'rgba(234, 193, 137, 0.36)' : 'rgba(188, 222, 255, 0.38)';
   ctx.lineWidth = 1.6;
   ctx.stroke();
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillStyle = 'rgba(250, 243, 232, 0.94)';
-  ctx.font = '400 30px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = 'rgba(255, 244, 228, 0.95)';
+  ctx.font = `400 30px ${serifStack}`;
 
   let cursorY = cardY + 46;
   for (const line of lines) {
@@ -212,16 +221,16 @@ export async function generateCardSnapshot(sceneDataUrl: string, config: CardCon
 
   if (hasFrom) {
     ctx.textAlign = 'right';
-    ctx.fillStyle = 'rgba(232, 207, 160, 0.92)';
-    ctx.font = '500 28px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = 'rgba(255, 222, 166, 0.94)';
+    ctx.font = `italic 500 28px ${serifStack}`;
     ctx.fillText(`—— ${config.from.trim()}`, cardX + cardW - cardPadX, cardY + cardH - 64);
   }
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(208, 232, 255, 0.58)';
+  ctx.fillStyle = 'rgba(255, 228, 186, 0.56)';
   ctx.font = '400 22px "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText('✦  3D 冰雪星尘圣诞树 · 极光冬夜贺卡  ✦', W / 2, H - 74);
+  ctx.fillText('✦  Noah · 星尘圣诞夜 · 3D 粒子圣诞树  ✦', W / 2, H - 74);
 
   return canvas.toDataURL('image/png');
 }

@@ -514,6 +514,20 @@ export class CrystalMusicBox {
     });
   }
 
+  /** Ethereal snowy cathedral bell cascade when discovering the Harbin Easter Egg */
+  public playHarbinChime(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime + 0.02;
+    // Resonant low cathedral bell + sparkling frost celesta cascade
+    this.triggerMusicBoxNote(now, 60, 2.8, 0.68, 'harmony');
+    this.triggerMusicBoxNote(now + 0.04, 67, 2.6, 0.55, 'harmony');
+    const bells = [72, 76, 79, 83, 86, 91, 96];
+    bells.forEach((midi, i) => {
+      this.triggerMusicBoxNote(now + 0.08 + i * 0.085, midi, 2.0, 0.62 + i * 0.03, 'melody');
+    });
+  }
+
   public dispose(): void {
     this.stopMusic();
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);

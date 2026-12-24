@@ -1,6 +1,7 @@
 import './styles.css';
 import { CrystalMusicBox } from './audioEngine';
 import { CARD_CONFIG, type CardConfig, type SongId } from './cardConfig';
+import { HandGestureController } from './gestureController';
 import { ChristmasScene } from './scene/ChristmasScene';
 import { generateCardSnapshot } from './snapshot';
 import { CardUI } from './ui';
@@ -15,30 +16,59 @@ function bootstrap(): void {
 
   let ui: CardUI;
 
-  const scene = new ChristmasScene(canvasRoot, false, {
+  const scene = new ChristmasScene(canvasRoot, currentConfig, {
     onOrnamentClick: ({ wishIndex }) => {
       audio.playOrnamentChime(wishIndex);
       ui.showWishSlip(wishIndex);
     },
     onTopStarClick: () => {
       audio.playStarFirework();
-      ui.showToast('树顶星为你绽放了星光烟花 ✦');
+      ui.showToast('八角晶星为你绽放了星光烟花 ✦');
     },
-    onSkyClick: () => {
-      audio.playShootingStar();
+    onSkyFirework: () => {
+      audio.playStarFirework();
     },
     onMorphToggleByGesture: (isNebula) => {
       audio.playMorphSwoosh(isNebula);
       ui.setNebulaState(isNebula);
       ui.showToast(isNebula ? '已化作漫天冬夜星河 ✦' : '星尘重新凝聚为圣诞树 ✦');
     },
+    onHarbinEggClick: () => {
+      audio.playHarbinChime();
+      ui.showHarbinEasterEgg();
+    },
+  });
+
+  const gestures = new HandGestureController({
+    onStatusChange: (status, message) => {
+      ui.setGestureStatus(status, message);
+    },
+    onPinch: (screenX, screenY) => {
+      scene.triggerInteractionAtScreen(screenX, screenY, true);
+    },
+    onToggleFreeze: () => {
+      const frozen = scene.toggleFrozen();
+      ui.setFrozenState(frozen);
+      ui.showToast(frozen ? '双掌定格 · 可自由环视欣赏' : '双掌唤醒 · 恢复动态旋转');
+    },
+    onOrbitDelta: (dx, dy) => {
+      scene.applyGestureOrbit(dx, dy);
+    },
+    onCursorUpdate: (cursor) => {
+      ui.updateGestureCursor(cursor);
+    },
   });
 
   ui = new CardUI(uiRoot, currentConfig, {
-    onLightUp: () => {
-      audio.playLightUpChord();
-      audio.unlockAndStart(currentConfig.song);
+    onStartExperience: ({ withMusic, withGesture }) => {
+      if (withMusic) {
+        audio.playLightUpChord();
+        audio.unlockAndStart(currentConfig.song);
+      }
       scene.lightUpTree();
+      if (withGesture) {
+        void gestures.enable();
+      }
     },
     onToggleMusic: () => audio.togglePlay(),
     onSelectSong: (song: SongId) => {
@@ -48,18 +78,33 @@ function bootstrap(): void {
         audio.unlockAndStart(song);
       }
     },
+    onToggleTheme: () => scene.toggleTheme(),
+    onToggleGesture: () => gestures.toggle(),
     onToggleNebula: () => {
       const next = scene.toggleNebulaMode();
       audio.playMorphSwoosh(next);
       return next;
     },
+    onToggleFreeze: () => scene.toggleFrozen(),
+    onReplay: () => {
+      if (audio.isPlaying()) {
+        audio.playLightUpChord();
+      }
+      scene.replay();
+    },
     onCaptureSnapshot: async () => {
       const frameUrl = scene.captureFrameDataUrl();
-      return generateCardSnapshot(frameUrl, currentConfig);
+      return generateCardSnapshot(frameUrl, currentConfig, scene.getTheme());
+    },
+    onTriggerHarbinEgg: () => {
+      scene.activateHarbinEasterEgg();
+      audio.playHarbinChime();
+      ui.showHarbinEasterEgg();
     },
   });
 
   window.addEventListener('beforeunload', () => {
+    gestures.dispose();
     audio.dispose();
     scene.dispose();
   });

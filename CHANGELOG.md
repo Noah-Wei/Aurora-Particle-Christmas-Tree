@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-24
+
+### Added
+- **双主题 GPU 实时渐变圣诞树**：新增默认「经典翠绿金彩」松枝微粒树与「冰霜银蓝蕾丝雪」双主题平滑切换，配以 8 芒棱面冰金树顶星与红/金/珍珠三色高光挂球。
+- **四幕电影级开场仪式 & 永恒星夜定格（13.8s）**：新增「摘星」许愿星攀升、始终面向镜头的 3D 鎏金粒子爱心、2D 星尘光笔书写花体 `Merry Christmas`、专属祝福语渐显与对称夜空烟花；桌面端采用左树右字零遮挡构图，竖屏端自动下移树体留出上空星幕。
+- **本地化 MediaPipe 隔空手势控制**：在 `public/mediapipe/` 内自托管精简 WASM 与 `hand_landmarker.task` 模型（零外部 CDN、点击按需懒加载），支持单手捏合拆签/放烟花、单手张掌环视旋转与双手张掌定格/恢复。
+- **哈尔滨冬夜隐藏彩蛋**：
+  - 左上角品牌署名升级为 `Noah / 星尘圣诞夜 ❄` 隐蔽入口，并在树底雪地边缘新增微缩 3D 红围巾大雪人；
+  - 触发后在右侧 `—— Noah` 下方湖岸线缓缓点亮哈尔滨**圣索菲亚教堂**星尘轮廓（5 座雪霜碧绿洋葱穹顶、金色十字架、暖金拱窗与湖面倒影），伴随穹顶烟花、纯 Web Audio 冰城教堂钟声与哈尔滨冬夜珍藏寄语卡。
+- **交互增强与快捷键**：支持 `Space` 定格/恢复、`R` 重播完整仪式、`H` 净屏模式、`Esc` 关闭弹窗，以及双主题 `1080 × 1620` 纪念图导出。
+
+### Changed
+- 调优自动旋转速度至更舒适的 `0.62`，并优化拖拽/交互后恢复自转的衔接节奏。
+- 彻底移除未使用的音乐脉冲视觉队列，确保树体始终静谧优雅，不随节拍跳动。
+- 优化 `SOPHIA_VERT` / `SOPHIA_FRAG` 泛光强度与星尘透明度，避免过曝并保持全链路无 `pow(<=0)` 渲染安全。
+
 ## [1.0.0] - 2026-12-23
 
 ### Added
