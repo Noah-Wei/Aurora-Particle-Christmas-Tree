@@ -37,6 +37,14 @@ function bootstrap(): void {
       audio.playHarbinChime();
       ui.showHarbinEasterEgg();
     },
+    onStoryStarburst: () => {
+      audio.playStarburstBloom();
+    },
+    onStoryReconverge: () => {
+      if (audio.isPlaying()) {
+        audio.playMorphSwoosh(false);
+      }
+    },
   });
 
   const gestures = new HandGestureController({
@@ -100,6 +108,15 @@ function bootstrap(): void {
       scene.activateHarbinEasterEgg();
       audio.playHarbinChime();
       ui.showHarbinEasterEgg();
+    },
+    onToggleImagingMode: () => {
+      const active = scene.toggleImagingMode();
+      audio.playImagingScanChime(active);
+      return active;
+    },
+    onSetImagingMode: (active: boolean) => {
+      scene.setImagingMode(active);
+      audio.playImagingScanChime(active);
     },
   });
 

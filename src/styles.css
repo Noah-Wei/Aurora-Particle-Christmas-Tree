@@ -756,6 +756,199 @@ button {
   color: rgba(206, 228, 252, 0.78);
 }
 
+/* ==================== Optional JNMU Medical Imaging Easter Egg ==================== */
+.dock-btn-imaging.is-imaging-active {
+  background: rgba(58, 198, 240, 0.24);
+  border-color: rgba(118, 232, 255, 0.76);
+  color: #bdf7ff;
+  box-shadow: 0 0 22px rgba(96, 220, 255, 0.42);
+}
+
+.imaging-sheet {
+  text-align: center;
+  padding: 22px 24px 20px;
+  border-radius: 22px;
+  border-color: rgba(110, 226, 255, 0.44);
+  background: linear-gradient(160deg, rgba(4, 16, 36, 0.96), rgba(7, 24, 48, 0.95));
+  box-shadow:
+    0 24px 72px rgba(1, 6, 18, 0.86),
+    0 0 46px rgba(92, 214, 255, 0.2);
+}
+
+.imaging-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: rgba(124, 236, 255, 0.62);
+  border-style: solid;
+  border-width: 0;
+}
+
+.imaging-corner.tl {
+  top: 12px;
+  left: 12px;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+  border-top-left-radius: 5px;
+}
+
+.imaging-corner.tr {
+  top: 12px;
+  right: 52px;
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+  border-top-right-radius: 5px;
+}
+
+.imaging-corner.bl {
+  bottom: 12px;
+  left: 12px;
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+  border-bottom-left-radius: 5px;
+}
+
+.imaging-corner.br {
+  bottom: 12px;
+  right: 12px;
+  border-bottom-width: 1.5px;
+  border-right-width: 1.5px;
+  border-bottom-right-radius: 5px;
+}
+
+.imaging-meta-bar {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: rgba(136, 224, 252, 0.62);
+}
+
+.imaging-emblem {
+  width: min(230px, 76%);
+  margin: 0 auto 10px;
+}
+
+.imaging-emblem svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 12px rgba(102, 224, 255, 0.34));
+}
+
+.imaging-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: #e4fbff;
+  background: linear-gradient(120deg, rgba(84, 212, 255, 0.22), rgba(255, 198, 224, 0.16));
+  border: 1px solid rgba(124, 232, 255, 0.42);
+}
+
+.imaging-title {
+  margin: 12px 0 10px;
+  font-size: 19px;
+  font-weight: 600;
+  color: #eefaff;
+  letter-spacing: 0.06em;
+}
+
+.imaging-kv {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(86, 206, 255, 0.07);
+  border: 1px solid rgba(116, 224, 255, 0.2);
+  text-align: left;
+}
+
+.imaging-kv .kv-k {
+  display: block;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: rgba(144, 222, 248, 0.72);
+  margin-bottom: 2px;
+}
+
+.imaging-kv .kv-v {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #effaff;
+}
+
+.imaging-text {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  line-height: 1.88;
+  color: rgba(236, 248, 255, 0.94);
+  white-space: pre-line;
+}
+
+.imaging-text strong {
+  color: #a6f2ff;
+  font-weight: 600;
+}
+
+.imaging-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.btn-imaging-keep,
+.btn-imaging-exit {
+  flex: 1;
+  border-radius: 999px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-imaging-keep {
+  color: #04182b;
+  background: linear-gradient(125deg, #c8f6ff, #8ee8ff);
+  border: 1px solid rgba(210, 248, 255, 0.85);
+  box-shadow: 0 6px 20px rgba(88, 214, 255, 0.28);
+}
+
+.btn-imaging-keep:hover {
+  transform: translateY(-1px);
+}
+
+.btn-imaging-exit {
+  color: rgba(220, 242, 255, 0.88);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(140, 220, 255, 0.28);
+}
+
+.btn-imaging-exit:hover {
+  background: rgba(140, 220, 255, 0.12);
+}
+
+.imaging-coord {
+  margin: 14px 0 0;
+  padding-top: 11px;
+  border-top: 1px solid rgba(116, 224, 255, 0.18);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: rgba(168, 224, 248, 0.76);
+}
+
 /* ==================== Snapshot Preview Modal ==================== */
 .share-heading {
   margin: 0 0 4px;

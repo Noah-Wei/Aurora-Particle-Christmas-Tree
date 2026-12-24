@@ -45,18 +45,19 @@ function randomRange(min: number, max: number): number {
 }
 
 /**
- * Swirling stardust galaxy nebula coordinate for morphing.
+ * Lush 3D swirling stardust cosmos coordinate for the Act 2 starburst-to-starfield
+ * and manual Nebula mode (surrounding the central diamond & floating crystal prisms in deep 3D space).
  */
 function sampleNebulaPoint(indexRatio: number): THREE.Vector3 {
   const armCount = 3;
   const arm = Math.floor(Math.random() * armCount);
-  const radial = Math.pow(Math.random(), 0.62) * 6.8 + 0.65;
-  const armAngle = (arm / armCount) * Math.PI * 2 + radial * 0.72 + randomRange(-0.55, 0.55);
-  const spreadY = (Math.random() - 0.5) * (2.6 + (1 - radial / 7.6) * 2.8);
-  const tilt = 0.26;
-  const x = Math.cos(armAngle) * radial + randomRange(-0.34, 0.34);
-  const z = Math.sin(armAngle) * radial + randomRange(-0.34, 0.34);
-  const y = spreadY + Math.sin(armAngle + indexRatio * 6.28) * radial * tilt + 0.55;
+  const radial = Math.pow(Math.random(), 0.58) * 7.8 + 0.82;
+  const armAngle = (arm / armCount) * Math.PI * 2 + radial * 0.66 + randomRange(-0.72, 0.72);
+  const spreadY = (Math.random() - 0.5) * (3.6 + (1 - Math.min(1, radial / 8.8)) * 3.4);
+  const tilt = 0.24;
+  const x = Math.cos(armAngle) * radial + randomRange(-0.42, 0.42);
+  const z = Math.sin(armAngle) * radial + randomRange(-0.42, 0.42);
+  const y = 1.15 + spreadY + Math.sin(armAngle + indexRatio * 6.28) * radial * tilt;
   return new THREE.Vector3(x, y, z);
 }
 
@@ -618,11 +619,11 @@ export function buildOrnamentAnchors(): OrnamentAnchor[] {
     const y = -2.32 + t * 6.18;
     const pos = new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
 
-    const nebRadius = 3.4 + (i % 3) * 1.15;
+    const nebRadius = 2.9 + (i % 3) * 1.45;
     const nebAngle = angle + 0.7;
     const nebPos = new THREE.Vector3(
       Math.cos(nebAngle) * nebRadius,
-      -1.1 + (i / count) * 3.8,
+      -0.8 + (i / count) * 4.2,
       Math.sin(nebAngle) * nebRadius
     );
 

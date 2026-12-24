@@ -1,9 +1,9 @@
 {
   "name": "aurora-particle-christmas-card",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
-  "description": "A romantic 3D particle Christmas tree interactive greeting card with dual themes, star-pen calligraphy, local MediaPipe hand gestures, a pure Web Audio music box, and a hidden Harbin winter Easter egg.",
+  "description": "A romantic 3D particle Christmas tree interactive greeting card with dual themes, a 5-act starburst-to-crystal-cosmos choreography, star-pen calligraphy, local MediaPipe hand gestures, a pure Web Audio music box, and Harbin & JNMU Medical Imaging Easter eggs.",
   "author": "Noah",
   "license": "MIT",
   "homepage": "https://noah-wei.github.io/Aurora-Particle-Christmas-Tree/",

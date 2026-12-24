@@ -12,6 +12,9 @@ export const TREE_PARTICLE_VERT = /* glsl */ `
   uniform float uThemeMix;     // 0 = emerald pine & gold, 1 = frosted silver-blue
   uniform float uPixelRatio;
   uniform float uLightWave;    // 0..1 gentle golden wave sweeping upward
+  uniform float uBurstImpulse; // 0..1 firework starburst radial impulse & spark flare
+  uniform float uScanMix;      // 0 = normal tree, 1 = optional JNMU Medical Imaging X-Ray/MRI radiograph mode
+  uniform float uScanY;        // Current world Y of gliding axial CT/MRI cross-section slice
 
   varying vec3 vColor;
   varying float vAlpha;
@@ -40,7 +43,7 @@ export const TREE_PARTICLE_VERT = /* glsl */ `
     float turnK = floor(normY * spiralTurns - angleNorm + 0.5);
     float baseSpiral = max(0.0, (turnK + angleNorm) / spiralTurns);
     float spiralThreshold = max(0.0, baseSpiral + (aSeed - 0.5) * 0.13);
-    float currentFront = uReveal * 1.66 - 0.16;
+    float currentFront = uReveal * 1.56 - 0.04;
 
     // Extra-wide velvety fade/settle window (0.48 span) with quintic S-curve
     float rawAppear = clamp((currentFront - (spiralThreshold - 0.16)) / 0.48, 0.0, 1.0);
@@ -72,11 +75,17 @@ export const TREE_PARTICLE_VERT = /* glsl */ `
     nebPos.xz = rot2(nebAngle) * nebPos.xz;
     nebPos.y += sin(uTime * 0.45 + aSeed * 12.56) * 0.16;
 
-    // Smooth vortex swirl during tree <-> nebula transition
+    // Smooth vortex swirl + firework starburst radial impulse during tree <-> cosmic starfield transition
     float midSwirl = sin(m * 3.14159265);
     vec3 pos = mix(treePos, nebPos, m);
-    pos.xz = rot2(midSwirl * (1.7 + aSeed * 1.2)) * pos.xz;
-    pos.y += midSwirl * (0.28 * sin(aSeed * 18.0));
+    pos.xz = rot2(midSwirl * (1.85 + aSeed * 1.25)) * pos.xz;
+    pos.y += midSwirl * (0.36 * sin(aSeed * 18.0));
+    if (uBurstImpulse > 0.002) {
+      vec3 fromCore = pos - vec3(0.0, 1.15, 0.0);
+      float coreLen = max(0.25, length(fromCore));
+      vec3 burstDir = fromCore / coreLen;
+      pos += burstDir * uBurstImpulse * (0.75 + aSeed * 1.45);
+    }
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
@@ -109,9 +118,15 @@ export const TREE_PARTICLE_VERT = /* glsl */ `
     float sizeReveal = smoothstep(0.0, 0.55, appear);
     float alphaReveal = smoothstep(0.0, 0.68, appear);
 
+    float sliceBand = 0.0;
+    if (uScanMix > 0.002) {
+      float sliceD = (treePos.y - uScanY) * 3.4;
+      sliceBand = exp(-(sliceD * sliceD)) * uScanMix;
+    }
+
     float maxPx = (aLayer > 1.5) ? 32.0 : 22.0;
-    float sizeFactor = aSize * (0.94 + softGlint * 0.28 + warmShimmer * 0.22 + waveBand * 0.3 + revealEdgeGlow * 0.36);
-    sizeFactor *= mix(apexDensityGuard, 1.15, m) * sizeReveal;
+    float sizeFactor = aSize * (0.94 + softGlint * 0.28 + warmShimmer * 0.22 + waveBand * 0.3 + revealEdgeGlow * 0.36 + uBurstImpulse * 0.38 + sliceBand * 0.42);
+    sizeFactor *= mix(apexDensityGuard, 1.18, m) * sizeReveal;
 
     gl_PointSize = clamp(sizeFactor * uPixelRatio * (272.0 / max(1.6, -mvPosition.z)), 1.0, maxPx);
 
@@ -120,9 +135,23 @@ export const TREE_PARTICLE_VERT = /* glsl */ `
     vec3 frostSheen = mix(vec3(0.92, 0.96, 1.0), vec3(1.0, 0.9, 0.74), step(0.5, aLayer));
     vec3 sheenTint = mix(emeraldSheen, frostSheen, uThemeMix);
 
-    vColor = baseCol * (1.02 + softGlint * 0.28 + warmShimmer * 0.4) + sheenTint * (verticalSheen + waveBand * 0.28 + revealEdgeGlow * 0.34);
+    vColor = baseCol * (1.02 + softGlint * 0.28 + warmShimmer * 0.4) + sheenTint * (verticalSheen + waveBand * 0.28 + revealEdgeGlow * 0.34) + vec3(1.0, 0.92, 0.72) * uBurstImpulse * 0.42;
+
+    if (uScanMix > 0.002) {
+      // Translucent cobalt-cyan radiograph / Starlight MRI aesthetic with electric-ice axial slice highlight
+      vec3 xrayInner = vec3(0.14, 0.56, 0.94);
+      vec3 xrayEdge = vec3(0.66, 0.94, 1.0);
+      vec3 xrayCol = mix(xrayInner, xrayEdge, clamp(aLayer * 0.55 + softGlint * 0.45, 0.0, 1.0));
+      xrayCol += vec3(0.84, 0.98, 1.0) * sliceBand * 0.92;
+      vColor = mix(vColor, xrayCol, uScanMix * 0.9);
+    }
+
     float layerAlpha = (aLayer > 1.5) ? 0.56 : mix(0.68, 0.96, softGlint);
     vAlpha = layerAlpha * mix(apexAlphaGuard, 0.85, m) * alphaReveal;
+    if (uScanMix > 0.002) {
+      // Slightly ethereal radiograph translucency so the glowing heart core inside the tree reads clearly
+      vAlpha = clamp(vAlpha * mix(1.0, 0.78, uScanMix) + sliceBand * 0.32, 0.0, 0.96);
+    }
     vTwinkle = softGlint;
     vLayer = aLayer;
   }

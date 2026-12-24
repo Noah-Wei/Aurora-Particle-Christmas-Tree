@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-24
+
+### Added
+- **五幕电影级开场仪式（约 21.9 秒）**：在原有「螺旋初现 → 摘星 → 寄语定格」之间新增 **烟花爆散 → 璀璨水晶星海 → 星辰倒卷再度聚树** 完整过场：
+  - 新增 [`src/scene/cosmosCenterpiece.ts`](./src/scene/cosmosCenterpiece.ts)：构建中央切面发光钻石与十字星芒、6 道倾斜交织的星尘彗星轨道光环、250 枚自转微棱镜碎晶与 20 枚冰青多面体水晶棱镜（同步升级手动双击/「星云」按钮体验）；
+  - 新增 `uBurstImpulse` 烟花爆散径向脉冲着色器特效、多层放射流星烟花 `spawnTreeStarburstExplosion()` 与 `playStarburstBloom()` 纯 Web Audio 绽放和弦；
+  - 节奏与电影运镜：第一幕螺旋聚树成型后凝赏 `0.5s` 即在 `7.0s` 绽放散开；第二幕全景视角舒展拉远（桌面端 `11.6 → 15.6`），第三幕星辰回拢聚树时单调缓慢拉近（`15.6 → 12.8`），无缝衔接摘星与永恒定格。
+- **可选彩蛋 · 济宁医学院 × 医学影像学「星光影像模式」**：
+  - 右侧工具栏新增低调可选开关（默认关闭，不开启则默认画面 100% 保持原样）；
+  - 新增 [`src/scene/imagingScanOverlay.ts`](./src/scene/imagingScanOverlay.ts) 与树体透视着色器（`uScanMix` / `uScanY`）：开启后呈现蓝白医学影像透视质感，动态贴合树冠半径的冰蓝 MRI/CT 横断面扫描环自底向顶往复扫过，树心透视出按静息心率温柔搏动的星光心跳光核与同心心电波纹；
+  - 新增暗夜阅片灯箱胶片风「冬夜星光断层扫描报告」弹窗（含自定义 CT 树心心电 SVG、济宁太白湖畔坐标 `35.42°N, 116.59°E`、「保留 3D 星光透视赏树」与「退出影像模式」按钮）及 `playImagingScanChime()` 影像谐振音效。
+
+### Fixed
+- 修复时间步长上限过窄在低帧率或被浏览器节流标签页下导致剧情推进变慢的问题（放宽 `wallDt` 上限并保持粒子物理独立定步长，全帧率精准按真实秒数演完五幕）。
+- 修复点击重播（`R`）时残留上一次烟花/流星粒子及影像开关状态未复位的问题。
+
 ## [2.0.0] - 2026-12-24
 
 ### Added

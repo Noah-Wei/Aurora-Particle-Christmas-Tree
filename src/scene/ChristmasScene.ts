@@ -29,6 +29,8 @@ import {
   TREE_PARTICLE_FRAG,
   TREE_PARTICLE_VERT,
 } from './shaders';
+import { CosmosCenterpiece } from './cosmosCenterpiece';
+import { ImagingScanOverlay } from './imagingScanOverlay';
 import { SkyCalligraphyOverlay } from './starWriting';
 import {
   buildCrystalSnowflakeGeometry,
@@ -55,6 +57,8 @@ export interface SceneCallbacks {
   onSkyFirework: () => void;
   onMorphToggleByGesture: (isNebula: boolean) => void;
   onHarbinEggClick: () => void;
+  onStoryStarburst?: () => void;
+  onStoryReconverge?: () => void;
   onFinaleReached?: () => void;
 }
 
@@ -106,13 +110,22 @@ interface StarCharmRuntime {
 
 const MAX_EFFECT_PARTICLES = 6200;
 
-// Cinematic timeline milestones (seconds from clicking "拆开礼物")
-const ACT1_REVEAL_END = 6.8;      // Bottom-to-top spiral rise completes
-const ACT2_WISH_START = 6.35;     // Golden wish-star rises from the lake
-const ACT2_WISH_END = 8.65;       // Wish-star kisses the 8-point crown star
-const ACT3_FINALE_START = 8.7;    // 3D golden heart + star-pen "Merry Christmas" begin
-const ACT4_FINALE_FIREWORK = 12.1; // Symmetrical sky fireworks bloom behind Chinese blessing
-const STORY_COMPLETE = 13.8;      // Permanent serene Finale state reached
+// Five-Act Cinematic Story Timeline (~21.9s from clicking "拆开礼物"):
+// Act 1 (0.0  -> 6.5s):   Silky bottom-to-top spiral rise weaves the Christmas tree (+0.5s crisp admiration hold)
+// Act 2 (7.0  -> 11.8s):  Tree blooms into radial fireworks & scatters into panoramic Crystal Starfield Cosmos (camera widens out)
+// Act 3 (11.8 -> 15.05s): Cosmic vortex sweeps stardust, rings & crystals back into the tree (camera slowly glides closer)
+// Act 4 (14.95 -> 17.25s): Golden wish-star spirals upward from the lake to kiss the 8-point crown star
+// Act 5 (17.3 -> 21.9s):  3D golden heart + star-pen "Merry Christmas" + Chinese greeting & symmetrical fireworks -> Permanent Finale
+const ACT1_REVEAL_END = 6.5;
+const ACT2_BURST_START = 7.0;
+const ACT2_SCATTER_END = 8.75;
+const ACT3_RECONVERGE_START = 11.8;
+const ACT3_RECONVERGE_END = 15.05;
+const ACT4_WISH_START = 14.95;
+const ACT4_WISH_END = 17.25;
+const ACT5_FINALE_START = 17.3;
+const ACT5_FINALE_FIREWORK = 20.4;
+const STORY_COMPLETE = 21.9;
 
 function createNeedleStarTexture(): THREE.CanvasTexture {
   const size = 256;
@@ -298,6 +311,7 @@ export class ChristmasScene {
   private isLit = false;
   private isFrozen = false;
   private isNebulaMode = false;
+  private manualNebulaOverride = false;
   private morphValue = 0.0;
   private morphTarget = 0.0;
 
@@ -306,6 +320,10 @@ export class ChristmasScene {
   private revealValue = 0.0;
   private prevSpiralT = 0.0;
   private prevWishT = 0.0;
+  private starburstFired = false;
+  private reconvergeFired = false;
+  private reconvergeWaveFired = false;
+  private starburstPulse = 0.0;
   private crownKissFired = false;
   private finaleFireworkFired = false;
   private finaleNotified = false;
@@ -320,9 +338,19 @@ export class ChristmasScene {
   private baseTargetY = 0.72;
   private finaleTargetY = 1.48;
   private baseCamDist = 11.4;
+  private cosmosCamDist = 8.35;
   private finaleCamDist = 12.6;
   private finaleViewOffsetX = 0;
   private finaleViewOffsetY = 0;
+
+  // Crystal Starfield Cosmos Centerpiece (central diamond, 6 tilted orbital stardust rings & faceted prisms)
+  private cosmosCenterpiece!: CosmosCenterpiece;
+
+  // Optional JNMU Medical Imaging Easter Egg (CT/MRI volumetric slice plane + translucent heartbeat core)
+  private imagingScanOverlay!: ImagingScanOverlay;
+  private imagingActive = false;
+  private imagingMix = 0.0;
+  private imagingTarget = 0.0;
 
   // Scene shader materials
   private treeMaterial!: THREE.ShaderMaterial;
@@ -448,7 +476,7 @@ export class ChristmasScene {
     this.controls.dampingFactor = 0.055;
     this.controls.enablePan = false;
     this.controls.minDistance = 5.6;
-    this.controls.maxDistance = 20.0;
+    this.controls.maxDistance = 23.0;
     this.controls.minPolarAngle = 0.32;
     this.controls.maxPolarAngle = Math.PI * 0.59;
     this.controls.autoRotate = true;
@@ -490,6 +518,14 @@ export class ChristmasScene {
     this.buildOrnaments();
     this.buildStarCharms();
     this.buildHarbinEasterEgg();
+    this.cosmosCenterpiece = new CosmosCenterpiece(
+      this.isMobile,
+      this.renderer.getPixelRatio(),
+      this.baubleEnvMap
+    );
+    this.scene.add(this.cosmosCenterpiece.group);
+    this.imagingScanOverlay = new ImagingScanOverlay(this.isMobile, this.renderer.getPixelRatio());
+    this.treeGroup.add(this.imagingScanOverlay.group);
     this.buildEffectParticleSystem();
 
     this.scene.add(this.treeGroup);
@@ -512,7 +548,9 @@ export class ChristmasScene {
     // Landscape: slightly pull back and apply clean screen-space offset so tree+heart sit gracefully at x=36%, calligraphy at x=67%!
     // Portrait: pull back and shift tree gently downward so tree+heart fill lower 62% and sky calligraphy floats cleanly above!
     this.baseCamDist = aspect < 0.62 ? 14.4 : aspect < 0.85 ? 12.8 : 11.6;
-    this.finaleCamDist = aspect < 0.62 ? 16.4 : aspect < 0.85 ? 14.4 : 13.0;
+    // Widen gracefully during Act 2 starburst & Crystal Starfield Cosmos, then glide slowly closer into the reformed tree
+    this.cosmosCamDist = aspect < 0.62 ? 18.8 : aspect < 0.85 ? 16.8 : 15.6;
+    this.finaleCamDist = aspect < 0.62 ? 16.2 : aspect < 0.85 ? 14.2 : 12.8;
     this.baseTargetY = aspect < 0.62 ? 1.05 : 0.95;
     this.finaleTargetY = aspect < 0.62 ? 1.55 : 1.32;
     this.finaleViewOffsetX = this.isLandscapeViewport ? w * 0.165 : 0;
@@ -603,6 +641,9 @@ export class ChristmasScene {
         uThemeMix: { value: this.themeMix },
         uPixelRatio: { value: pixelRatio },
         uLightWave: { value: 0 },
+        uBurstImpulse: { value: 0 },
+        uScanMix: { value: 0 },
+        uScanY: { value: -2.2 },
       },
     });
     this.treeGroup.add(new THREE.Points(treeGeo, this.treeMaterial));
@@ -1229,8 +1270,8 @@ export class ChristmasScene {
     const camYaw = Math.atan2(this.camera.position.x, this.camera.position.z);
     const viewW = this.container.clientWidth || window.innerWidth;
     const camT =
-      this.isLit && this.storyTime > ACT2_WISH_START
-        ? THREE.MathUtils.clamp((this.storyTime - ACT2_WISH_START) / 3.8, 0, 1)
+      this.isLit && this.storyTime > ACT4_WISH_START
+        ? THREE.MathUtils.clamp((this.storyTime - ACT4_WISH_START) / 3.8, 0, 1)
         : 0;
     const camEase = camT * camT * (3 - 2 * camT);
     const ox = this.finaleViewOffsetX * camEase * (1 - this.morphValue);
@@ -1393,6 +1434,48 @@ export class ChristmasScene {
   }
 
   /**
+   * Act 2 grand tree-to-cosmos firework explosion:
+   * Launches layered radial starbursts from the tree core, upper boughs, and crown star
+   * as all 42,000 tree particles bloom outward into the floating Crystal Starfield Cosmos!
+   */
+  private spawnTreeStarburstExplosion(): void {
+    const core = new THREE.Vector3(0, 1.15, 0).applyMatrix4(this.treeGroup.matrixWorld);
+    const upper = new THREE.Vector3(0, 2.75, 0).applyMatrix4(this.treeGroup.matrixWorld);
+    const crown = new THREE.Vector3(0, 4.02, 0).applyMatrix4(this.treeGroup.matrixWorld);
+
+    this.spawnStarFirework(core, 1.08);
+    this.spawnStarFirework(crown, 0.72);
+
+    const sparkPalette =
+      this.theme === 'emerald'
+        ? ['#ffe29a', '#8cf7c8', '#a8efff', '#ffd4e6', '#ffffff']
+        : ['#ffffff', '#cce8ff', '#ffdfba', '#ffd4e6', '#d8ccff'];
+
+    const burstPts = this.isMobile ? 120 : 210;
+    for (let i = 0; i < burstPts; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const spd = 3.2 + Math.random() * 6.4;
+      const vel = new THREE.Vector3(
+        Math.sin(phi) * Math.cos(theta) * spd,
+        Math.cos(phi) * spd * 0.78 + 0.5,
+        Math.sin(phi) * Math.sin(theta) * spd
+      );
+      const origin = i % 2 === 0 ? core : upper;
+      this.spawnEffectParticle(
+        origin,
+        vel,
+        sparkPalette[i % sparkPalette.length],
+        0.18 + Math.random() * 0.22,
+        1.35 + Math.random() * 0.75,
+        -0.45,
+        0.968,
+        1.35
+      );
+    }
+  }
+
+  /**
    * Launch symmetrical celebratory finale fireworks on upper left & right of the sky!
    */
   private spawnSymmetricalSkyFireworks(): void {
@@ -1477,6 +1560,7 @@ export class ChristmasScene {
     this.isLit = true;
     this.isFrozen = false;
     this.isNebulaMode = false;
+    this.manualNebulaOverride = false;
     this.morphValue = 0.0;
     this.morphTarget = 0.0;
     this.storyTime = 0.0;
@@ -1484,12 +1568,26 @@ export class ChristmasScene {
     this.revealValue = 0.0;
     this.prevSpiralT = 0.0;
     this.prevWishT = 0.0;
+    this.starburstFired = false;
+    this.reconvergeFired = false;
+    this.reconvergeWaveFired = false;
+    this.starburstPulse = 0.0;
     this.crownKissFired = false;
     this.finaleFireworkFired = false;
     this.finaleNotified = false;
     this.userAdjustedCamera = false;
     this.sophiaTarget = 0;
     this.sophiaReveal = 0;
+    this.imagingActive = false;
+    this.imagingTarget = 0;
+    this.imagingMix = 0;
+    // Clear any lingering fireworks or shooting stars so Replay begins on a pristine starry sky
+    this.shootingStars.length = 0;
+    for (let i = 0; i < MAX_EFFECT_PARTICLES; i++) {
+      this.effectParticles[i].active = false;
+      this.effectAlphas[i] = 0;
+    }
+    this.effectGeo.attributes.aAlpha.needsUpdate = true;
     this.primaryRibbonGeo.setDrawRange(0, 0);
     this.secondaryRibbonGeo.setDrawRange(0, 0);
     this.skyCalligraphy.reset();
@@ -1536,16 +1634,23 @@ export class ChristmasScene {
   }
 
   public setNebulaMode(nebula: boolean): void {
-    if (this.storyTime < ACT1_REVEAL_END) {
-      this.storyTime = ACT1_REVEAL_END;
+    if (this.storyTime < ACT3_RECONVERGE_END) {
+      this.storyTime = ACT3_RECONVERGE_END;
       this.revealValue = 1.0;
+      this.starburstFired = true;
+      this.reconvergeFired = true;
+      this.reconvergeWaveFired = true;
       this.revealCometSprite.visible = false;
       this.primaryRibbonGeo.setDrawRange(0, this.primaryRibbonTotalIndices);
       this.secondaryRibbonGeo.setDrawRange(0, this.secondaryRibbonTotalIndices);
     }
+    this.manualNebulaOverride = true;
     this.isNebulaMode = nebula;
     this.morphTarget = nebula ? 1.0 : 0.0;
-    if (!nebula) {
+    if (nebula) {
+      this.starburstPulse = 0.78;
+      this.spawnTreeStarburstExplosion();
+    } else {
       this.lightWave = 0.01;
       this.lightWaveActive = true;
     }
@@ -1555,6 +1660,46 @@ export class ChristmasScene {
     const next = !this.isNebulaMode;
     this.setNebulaMode(next);
     return next;
+  }
+
+  /**
+   * Optional Jining Medical University (济宁医学院 · 医学影像学) Starlight MRI/CT Radiograph Mode:
+   * Default OFF (zero change to default tree). When toggled ON, sweeps a glowing cyan axial slice plane
+   * vertically through the 3D tree and reveals a gently pulsing starlight heartbeat core inside!
+   */
+  public setImagingMode(active: boolean): void {
+    this.imagingActive = active;
+    this.imagingTarget = active ? 1.0 : 0.0;
+    if (active) {
+      // Ensure tree is assembled & visible so the volumetric MRI slice scans cleanly over the tree
+      if (this.storyTime < ACT3_RECONVERGE_END) {
+        this.storyTime = ACT3_RECONVERGE_END;
+        this.revealValue = 1.0;
+        this.starburstFired = true;
+        this.reconvergeFired = true;
+        this.reconvergeWaveFired = true;
+        this.revealCometSprite.visible = false;
+        this.primaryRibbonGeo.setDrawRange(0, this.primaryRibbonTotalIndices);
+        this.secondaryRibbonGeo.setDrawRange(0, this.secondaryRibbonTotalIndices);
+      }
+      if (this.isNebulaMode || this.morphTarget > 0.1) {
+        this.manualNebulaOverride = true;
+        this.isNebulaMode = false;
+        this.morphTarget = 0.0;
+      }
+      const coreWorld = new THREE.Vector3(0, 0.78, 0).applyMatrix4(this.treeGroup.matrixWorld);
+      this.spawnOrnamentBurst(coreWorld, 0x7be8ff);
+    }
+  }
+
+  public toggleImagingMode(): boolean {
+    const next = !this.imagingActive;
+    this.setImagingMode(next);
+    return next;
+  }
+
+  public getImagingMode(): boolean {
+    return this.imagingActive;
   }
 
   /**
@@ -1675,6 +1820,8 @@ export class ChristmasScene {
     this.crystalFlakeMaterial.uniforms.uPixelRatio.value = dpr;
     this.fireflyMaterial.uniforms.uPixelRatio.value = dpr;
     this.sophiaMaterial.uniforms.uPixelRatio.value = dpr;
+    this.cosmosCenterpiece.setPixelRatio(dpr);
+    this.imagingScanOverlay.setPixelRatio(dpr);
     this.effectMat.uniforms.uPixelRatio.value = dpr;
   };
 
@@ -1865,13 +2012,16 @@ export class ChristmasScene {
 
   private animate = (): void => {
     this.rafId = window.requestAnimationFrame(this.animate);
-    const rawDt = Math.min(this.clock.getDelta(), 0.05);
-    const animDt = this.isFrozen ? rawDt * 0.14 : rawDt;
+    // Allow up to 1.05s real-time pacing per frame so 5-act choreography stays true to wall-clock time
+    // across 144Hz monitors, 30fps battery-saver phones, and throttled webviews — without skipping after long tab switches!
+    const wallDt = Math.min(this.clock.getDelta(), 1.05);
+    const rawDt = Math.min(wallDt, 0.05);
+    const animDt = this.isFrozen ? wallDt * 0.14 : wallDt;
     this.elapsed += animDt;
 
     // Smooth dual-theme color transition (emerald <-> frost)
     if (Math.abs(this.themeTarget - this.themeMix) > 0.001) {
-      this.themeMix += (this.themeTarget - this.themeMix) * Math.min(1, rawDt * 3.4);
+      this.themeMix += (this.themeTarget - this.themeMix) * Math.min(1, wallDt * 3.4);
       if (Math.abs(this.themeTarget - this.themeMix) <= 0.002) {
         this.themeMix = this.themeTarget;
       }
@@ -1892,24 +2042,28 @@ export class ChristmasScene {
       }
     }
 
-    // Advance cinematic 13.8s story choreography when lit and not frozen
+    // Advance five-act cinematic choreography (~22.6s real-time) when lit and not frozen
     if (this.isLit && !this.isFrozen) {
-      const smoothDt = Math.min(rawDt, 0.032);
+      let stepDt = wallDt;
       if (this.revealDelay > 0) {
-        this.revealDelay = Math.max(0, this.revealDelay - smoothDt);
-      } else {
-        this.storyTime += smoothDt;
+        const used = Math.min(this.revealDelay, stepDt);
+        this.revealDelay -= used;
+        stepDt -= used;
+      }
+      if (stepDt > 0) {
+        this.storyTime += stepDt;
 
-        // ---------- ACT 1 (0 -> 6.8s): Silky Bottom-to-Top Spiral Rise ----------
+        // ---------- ACT 1 (0 -> 6.5s): Silky Bottom-to-Top Spiral Rise (+1.2s serene admiration hold) ----------
         const uReveal = THREE.MathUtils.clamp(this.storyTime / ACT1_REVEAL_END, 0, 1);
-        this.revealValue = 0.5 - 0.5 * Math.cos(uReveal * Math.PI);
+        // Immediate graceful start (zero dead air) blended with silky cosine ease-out
+        this.revealValue = uReveal * 0.22 + (0.5 - 0.5 * Math.cos(uReveal * Math.PI)) * 0.78;
         if (uReveal < 1) {
           this.controls.autoRotateSpeed = THREE.MathUtils.lerp(0.24, 0.62, uReveal);
         } else {
           this.controls.autoRotateSpeed = 0.62;
         }
 
-        const currentFront = this.revealValue * 1.66 - 0.16;
+        const currentFront = this.revealValue * 1.56 - 0.04;
         const currSpiralT = THREE.MathUtils.clamp(currentFront, 0.0, 1.0);
         const deltaT = currSpiralT - this.prevSpiralT;
 
@@ -1953,9 +2107,58 @@ export class ChristmasScene {
         }
         this.prevSpiralT = currSpiralT;
 
-        // ---------- ACT 2 (6.35 -> 8.65s): "摘星" Golden Wish-Star Spirals Up From Lake ----------
-        if (this.storyTime >= ACT2_WISH_START && this.storyTime <= ACT2_WISH_END + 0.12) {
-          const rawW = THREE.MathUtils.clamp((this.storyTime - ACT2_WISH_START) / (ACT2_WISH_END - ACT2_WISH_START), 0, 1);
+        // ---------- ACT 2 (7.7 -> 12.5s): Firework Starburst -> Swirling Crystal Starfield Cosmos ----------
+        // ---------- ACT 3 (12.5 -> 15.75s): Cosmic Vortex Re-Convergence back into Christmas Tree ----------
+        if (!this.manualNebulaOverride) {
+          if (this.storyTime >= ACT2_BURST_START && !this.starburstFired) {
+            this.starburstFired = true;
+            this.starburstPulse = 1.0;
+            this.spawnTreeStarburstExplosion();
+            this.callbacks.onStoryStarburst?.();
+          }
+
+          if (this.storyTime >= ACT3_RECONVERGE_START && !this.reconvergeFired) {
+            this.reconvergeFired = true;
+            this.callbacks.onStoryReconverge?.();
+          }
+
+          if (this.storyTime >= ACT3_RECONVERGE_END - 0.55 && !this.reconvergeWaveFired) {
+            this.reconvergeWaveFired = true;
+            this.lightWave = 0.01;
+            this.lightWaveActive = true;
+          }
+
+          if (this.storyTime < ACT2_BURST_START) {
+            this.morphTarget = 0.0;
+          } else if (this.storyTime < ACT3_RECONVERGE_START) {
+            const uScatter = THREE.MathUtils.clamp(
+              (this.storyTime - ACT2_BURST_START) / (ACT2_SCATTER_END - ACT2_BURST_START),
+              0,
+              1
+            );
+            // Energetic firework burst-out easing smoothly into floating starfield drift
+            this.morphTarget = 1 - Math.pow(1 - uScatter, 2.5);
+          } else if (this.storyTime < ACT3_RECONVERGE_END) {
+            const uGather = THREE.MathUtils.clamp(
+              (this.storyTime - ACT3_RECONVERGE_START) / (ACT3_RECONVERGE_END - ACT3_RECONVERGE_START),
+              0,
+              1
+            );
+            // Silky quintic S-curve vortex re-convergence back into sculpted tree
+            const gatherEase = uGather * uGather * uGather * (uGather * (uGather * 6 - 15) + 10);
+            this.morphTarget = 1 - gatherEase;
+          } else {
+            this.morphTarget = 0.0;
+          }
+        }
+
+        // ---------- ACT 4 (15.65 -> 17.95s): "摘星" Golden Wish-Star Spirals Up From Lake ----------
+        if (this.storyTime >= ACT4_WISH_START && this.storyTime <= ACT4_WISH_END + 0.12) {
+          const rawW = THREE.MathUtils.clamp(
+            (this.storyTime - ACT4_WISH_START) / (ACT4_WISH_END - ACT4_WISH_START),
+            0,
+            1
+          );
           const wishT = rawW * rawW * (3 - 2 * rawW);
           const wishDelta = wishT - this.prevWishT;
 
@@ -2000,8 +2203,8 @@ export class ChristmasScene {
           this.wishStarSprite.visible = false;
         }
 
-        // ---------- ACT 4 (12.1s): Symmetrical Celebratory Sky Fireworks ----------
-        if (this.storyTime >= ACT4_FINALE_FIREWORK && !this.finaleFireworkFired) {
+        // ---------- ACT 5 (21.1s): Symmetrical Celebratory Sky Fireworks ----------
+        if (this.storyTime >= ACT5_FINALE_FIREWORK && !this.finaleFireworkFired) {
           this.finaleFireworkFired = true;
           this.spawnSymmetricalSkyFireworks();
         }
@@ -2011,26 +2214,9 @@ export class ChristmasScene {
           this.callbacks.onFinaleReached?.();
         }
 
-        // Gentle camera pullback & elevation during Act 3-4 (respects manual drags)
-        if (this.storyTime > ACT2_WISH_START && !this.userAdjustedCamera) {
-          const camT = THREE.MathUtils.clamp((this.storyTime - ACT2_WISH_START) / 3.8, 0, 1);
-          const camEase = camT * camT * (3 - 2 * camT);
-          const targetY = THREE.MathUtils.lerp(this.baseTargetY, this.finaleTargetY, camEase);
-          const desiredDist = THREE.MathUtils.lerp(this.baseCamDist, this.finaleCamDist, camEase);
-          this.controls.target.y += (targetY - this.controls.target.y) * Math.min(1, rawDt * 2.5);
-
-          const offset = this.tmpVec.copy(this.camera.position).sub(this.controls.target);
-          const curDist = offset.length();
-          if (curDist > 0.1) {
-            const nextDist = THREE.MathUtils.lerp(curDist, desiredDist, Math.min(1, rawDt * 1.8));
-            offset.multiplyScalar(nextDist / curDist);
-            this.camera.position.copy(this.controls.target).add(offset);
-          }
-        }
-
         // Occasional distant romantic shooting star once Finale is reached
         if (this.storyTime >= STORY_COMPLETE) {
-          this.ambientMeteorTimer -= smoothDt;
+          this.ambientMeteorTimer -= stepDt;
           if (this.ambientMeteorTimer <= 0) {
             this.ambientMeteorTimer = 6.0 + Math.random() * 5.0;
             this.spawnAmbientShootingStar();
@@ -2039,15 +2225,59 @@ export class ChristmasScene {
       }
     }
 
-    // Smooth nebula morph progress
-    const morphSpeed = this.isLit ? 1.25 : 1.0;
-    this.morphValue += (this.morphTarget - this.morphValue) * Math.min(1, rawDt * morphSpeed);
-    if (Math.abs(this.morphTarget - this.morphValue) < 0.001) {
-      this.morphValue = this.morphTarget;
+    // Smooth morph tracking: crisp during choreographed Acts 2-3, velvety during manual Nebula toggle
+    const inStoryCosmos =
+      !this.manualNebulaOverride && this.isLit && this.storyTime >= ACT2_BURST_START && this.storyTime <= ACT3_RECONVERGE_END + 0.35;
+    if (!this.isFrozen || this.manualNebulaOverride) {
+      const morphSpeed = inStoryCosmos ? 7.2 : this.isLit ? 1.45 : 1.0;
+      this.morphValue += (this.morphTarget - this.morphValue) * Math.min(1, wallDt * morphSpeed);
+      if (Math.abs(this.morphTarget - this.morphValue) < 0.001) {
+        this.morphValue = this.morphTarget;
+      }
+    }
+
+    if (this.starburstPulse > 0.001 && !this.isFrozen) {
+      this.starburstPulse *= Math.exp(-wallDt * 1.9);
+      if (this.starburstPulse < 0.002) {
+        this.starburstPulse = 0;
+      }
+    }
+
+    // Unified cinematic camera framing:
+    // Widens gracefully outward during Act 2 firework starburst & Crystal Starfield Cosmos,
+    // then glides slowly & monotonically closer in as stardust reconverges into the tree & Finale!
+    if (this.isLit && !this.userAdjustedCamera) {
+      const postCosmosT =
+        this.storyTime > ACT3_RECONVERGE_START
+          ? THREE.MathUtils.clamp((this.storyTime - ACT3_RECONVERGE_START) / 4.2, 0, 1)
+          : 0;
+      const postCosmosEase = postCosmosT * postCosmosT * (3 - 2 * postCosmosT);
+      const finaleYBlend =
+        this.storyTime > ACT4_WISH_START
+          ? THREE.MathUtils.clamp((this.storyTime - ACT4_WISH_START) / 3.6, 0, 1)
+          : 0;
+      const finaleYEase = finaleYBlend * finaleYBlend * (3 - 2 * finaleYBlend);
+      const cosmosEase = THREE.MathUtils.smoothstep(this.morphValue, 0.04, 0.92);
+
+      const treeTargetY = THREE.MathUtils.lerp(this.baseTargetY, this.finaleTargetY, finaleYEase);
+      const treeDist = THREE.MathUtils.lerp(this.baseCamDist, this.finaleCamDist, postCosmosEase);
+      const targetY = THREE.MathUtils.lerp(treeTargetY, 1.15, cosmosEase);
+      const desiredDist = THREE.MathUtils.lerp(treeDist, this.cosmosCamDist, cosmosEase);
+
+      this.controls.target.y += (targetY - this.controls.target.y) * Math.min(1, wallDt * 2.0);
+      const offset = this.tmpVec.copy(this.camera.position).sub(this.controls.target);
+      const curDist = offset.length();
+      if (curDist > 0.1) {
+        // Pull out smoothly for cosmic panorama, then glide deliberately & slowly closer in during tree reformation
+        const distLerpRate = desiredDist < curDist ? 1.12 : 1.55;
+        const nextDist = THREE.MathUtils.lerp(curDist, desiredDist, Math.min(1, wallDt * distLerpRate));
+        offset.multiplyScalar(nextDist / curDist);
+        this.camera.position.copy(this.controls.target).add(offset);
+      }
     }
 
     if (this.lightWaveActive && !this.isFrozen) {
-      this.lightWave += rawDt * 0.72;
+      this.lightWave += wallDt * 0.72;
       if (this.lightWave > 1.45) {
         this.lightWave = 0;
         this.lightWaveActive = false;
@@ -2056,11 +2286,20 @@ export class ChristmasScene {
 
     // Resume auto-rotation quickly (0.75s) after manual drag unless explicitly frozen
     if (!this.isFrozen && !this.isDragging && !this.controls.autoRotate) {
-      this.userIdleTimer += rawDt;
+      this.userIdleTimer += wallDt;
       if (this.userIdleTimer > 0.75) {
         this.controls.autoRotate = true;
       }
     }
+
+    // Smooth optional Medical Imaging X-Ray/MRI scan transition
+    this.imagingMix += (this.imagingTarget - this.imagingMix) * Math.min(1, wallDt * 2.8);
+    if (Math.abs(this.imagingTarget - this.imagingMix) < 0.002) {
+      this.imagingMix = this.imagingTarget;
+    }
+    const camYaw = Math.atan2(this.camera.position.x, this.camera.position.z);
+    const effectiveImagingMix = this.imagingMix * Math.max(0, 1 - this.morphValue * 1.45);
+    const scanY = this.imagingScanOverlay.update(this.elapsed, effectiveImagingMix, camYaw);
 
     // Update GPU shader uniforms
     this.treeMaterial.uniforms.uTime.value = this.elapsed;
@@ -2068,6 +2307,13 @@ export class ChristmasScene {
     this.treeMaterial.uniforms.uReveal.value = this.revealValue;
     this.treeMaterial.uniforms.uThemeMix.value = this.themeMix;
     this.treeMaterial.uniforms.uLightWave.value = this.lightWave;
+    this.treeMaterial.uniforms.uBurstImpulse.value = this.starburstPulse;
+    this.treeMaterial.uniforms.uScanMix.value = effectiveImagingMix;
+    this.treeMaterial.uniforms.uScanY.value = scanY;
+
+    // Update Crystal Starfield Cosmos Centerpiece (central diamond, 6 tilted orbital light rings & faceted ice prisms)
+    const cosmosOpen = THREE.MathUtils.smoothstep(this.morphValue, 0.05, 0.92);
+    this.cosmosCenterpiece.update(this.elapsed, cosmosOpen, this.starburstPulse, this.themeMix);
 
     this.floorMaterial.uniforms.uTime.value = this.elapsed;
     this.floorMaterial.uniforms.uMorph.value = this.morphValue;
@@ -2081,7 +2327,15 @@ export class ChristmasScene {
     // Subtle outer thread in Emerald mode (lets golden particle garland lead), crisp bright ribbons in Frost mode
     const ribbonVis = Math.max(0, 1 - this.morphValue * 1.45);
     this.primaryRibbonMat.uniforms.uTime.value = this.elapsed;
-    this.primaryRibbonMat.uniforms.uOpacity.value = ribbonVis * THREE.MathUtils.lerp(0.28, 0.88, this.themeMix);
+    this.primaryRibbonMat.uniforms.uOpacity.value =
+      ribbonVis * THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.28, 0.88, this.themeMix), 0.56, effectiveImagingMix);
+    if (effectiveImagingMix > 0.002) {
+      this.tmpColor.set('#ffbe5c').lerp(this.tmpColor2.set('#d2e8ff'), this.themeMix).lerp(this.tmpColor2.set('#66e4ff'), effectiveImagingMix);
+      this.primaryRibbonMat.uniforms.uColorA.value.copy(this.tmpColor);
+    } else if (Math.abs(this.themeTarget - this.themeMix) <= 0.001) {
+      this.tmpColor.set('#ffbe5c').lerp(this.tmpColor2.set('#d2e8ff'), this.themeMix);
+      this.primaryRibbonMat.uniforms.uColorA.value.copy(this.tmpColor);
+    }
     this.secondaryRibbonMat.uniforms.uTime.value = this.elapsed;
     this.secondaryRibbonMat.uniforms.uOpacity.value = ribbonVis * THREE.MathUtils.lerp(0.14, 0.6, this.themeMix);
 
@@ -2095,12 +2349,11 @@ export class ChristmasScene {
 
     // 3D Glowing Golden Particle Heart: always billboard-faces the orbiting camera with subtle graceful sway
     // so the full ♥ heart silhouette is unmistakably visible from every 360° angle (never viewed edge-on!)
-    const heartRaw = THREE.MathUtils.clamp((this.storyTime - ACT3_FINALE_START) / 2.25, 0, 1);
+    const heartRaw = THREE.MathUtils.clamp((this.storyTime - ACT5_FINALE_START) / 2.25, 0, 1);
     const heartEase = 1 - Math.pow(1 - heartRaw, 3);
     this.heartMaterial.uniforms.uTime.value = this.elapsed;
     this.heartMaterial.uniforms.uHeartProgress.value = heartEase;
     this.heartMaterial.uniforms.uOpacity.value = Math.max(0, 1 - this.morphValue * 1.5);
-    const camYaw = Math.atan2(this.camera.position.x, this.camera.position.z);
     this.heartPoints.rotation.y = camYaw + Math.sin(this.elapsed * 0.65) * 0.14;
 
     // Inner candlelight glow
@@ -2111,31 +2364,50 @@ export class ChristmasScene {
       (g.sprite.material as THREE.SpriteMaterial).opacity = g.baseOpacity * innerGlowVis * breathe;
     }
 
-    // 8-Pointed Crystal Crown Star topper
-    const revealFront = this.revealValue * 1.66 - 0.16;
-    const starY = THREE.MathUtils.lerp(4.02, 0.9, this.morphValue);
+    // 8-Pointed Crystal Crown Star topper (yields cleanly to central luminous diamond during Crystal Cosmos act)
+    const revealFront = this.revealValue * 1.56 - 0.04;
+    const starY = THREE.MathUtils.lerp(4.02, 1.15, this.morphValue);
     this.topStarGroup.position.y = starY;
     this.topStarBladesGroup.rotation.y = this.elapsed * 0.48;
     const rawStar = THREE.MathUtils.clamp((revealFront - 0.82) / 0.24, 0, 1);
     const starReveal = 1 - Math.pow(1 - rawStar, 3);
-    const starVisScale = this.isLit ? THREE.MathUtils.lerp(1.0, 0.78, this.morphValue) * starReveal : 0.0001;
+    const starCosmosFade = 1 - THREE.MathUtils.smoothstep(this.morphValue, 0.06, 0.42);
+    const starVisScale = this.isLit ? starReveal * starCosmosFade : 0.0001;
     this.topStarGroup.scale.setScalar(Math.max(0.0001, starVisScale));
+
+    // Synchronized swirl rotation for floating ornaments & star charms during tree <-> cosmos vortex
+    const vortexSwirl = Math.sin(this.morphValue * Math.PI) * 1.45 + this.morphValue * this.elapsed * 0.08;
+    const vortexCos = Math.cos(vortexSwirl);
+    const vortexSin = Math.sin(vortexSwirl);
+    const charmCosmosDamp = THREE.MathUtils.lerp(1.0, 0.56, this.morphValue);
 
     // Twinkling mini star charms
     for (const c of this.starCharms) {
       this.tmpVec.lerpVectors(c.pos, c.nebPos, this.morphValue);
+      if (this.morphValue > 0.002) {
+        const rx = this.tmpVec.x * vortexCos - this.tmpVec.z * vortexSin;
+        const rz = this.tmpVec.x * vortexSin + this.tmpVec.z * vortexCos;
+        this.tmpVec.x = rx;
+        this.tmpVec.z = rz;
+      }
       c.sprite.position.copy(this.tmpVec);
       const normH = THREE.MathUtils.clamp((c.pos.y + 2.32) / 6.18, 0, 1);
       const rawC = THREE.MathUtils.clamp((revealFront - (normH - 0.04)) / 0.34, 0, 1);
       const cReveal = 1 - Math.pow(1 - rawC, 3);
       const twinkle = 0.7 + 0.36 * (0.5 + 0.5 * Math.sin(this.elapsed * 1.7 + c.phase));
-      const scale = this.isLit ? c.baseScale * cReveal * twinkle : 0.0001;
+      const scale = this.isLit ? c.baseScale * cReveal * twinkle * charmCosmosDamp : 0.0001;
       c.sprite.scale.setScalar(Math.max(0.0001, scale));
     }
 
     // Glossy baubles (8 clickable wishing ornaments + 34 festive mini ornaments)
     for (const o of this.ornaments) {
       this.tmpVec.lerpVectors(o.anchor.position, o.anchor.nebulaPosition, this.morphValue);
+      if (this.morphValue > 0.002) {
+        const rx = this.tmpVec.x * vortexCos - this.tmpVec.z * vortexSin;
+        const rz = this.tmpVec.x * vortexSin + this.tmpVec.z * vortexCos;
+        this.tmpVec.x = rx;
+        this.tmpVec.z = rz;
+      }
       this.tmpVec.y += Math.sin(this.elapsed * 1.0 + o.phase) * 0.016;
       o.group.position.copy(this.tmpVec);
 
@@ -2153,8 +2425,8 @@ export class ChristmasScene {
     const viewW = this.container.clientWidth || window.innerWidth;
     const viewH = this.container.clientHeight || window.innerHeight;
     let currentOffsetX = 0;
-    if (this.isLit && this.storyTime > ACT2_WISH_START) {
-      const camT = THREE.MathUtils.clamp((this.storyTime - ACT2_WISH_START) / 3.8, 0, 1);
+    if (this.isLit && this.storyTime > ACT4_WISH_START) {
+      const camT = THREE.MathUtils.clamp((this.storyTime - ACT4_WISH_START) / 3.8, 0, 1);
       const camEase = camT * camT * (3 - 2 * camT);
       const ox = this.finaleViewOffsetX * camEase * (1 - this.morphValue);
       const oy = this.finaleViewOffsetY * camEase * (1 - this.morphValue);
@@ -2167,7 +2439,7 @@ export class ChristmasScene {
     }
 
     // Smooth St. Sophia Cathedral horizon Easter Egg reveal + miniature Harbin snowman scale
-    this.sophiaReveal += (this.sophiaTarget - this.sophiaReveal) * Math.min(1, rawDt * 1.55);
+    this.sophiaReveal += (this.sophiaTarget - this.sophiaReveal) * Math.min(1, wallDt * 1.55);
     if (Math.abs(this.sophiaTarget - this.sophiaReveal) < 0.002) {
       this.sophiaReveal = this.sophiaTarget;
     }
@@ -2181,15 +2453,15 @@ export class ChristmasScene {
     const snowmanScale = this.isLit ? snowmanReveal * Math.max(0, 1 - this.morphValue * 1.4) : 0.0001;
     this.harbinSnowmanGroup.scale.setScalar(Math.max(0.0001, snowmanScale));
 
-    this.updateEffects(animDt);
+    this.updateEffects(this.isFrozen ? rawDt * 0.14 : rawDt);
     this.controls.update();
     this.composer.render();
 
     // Sync 2D Star-Pen Sky Calligraphy & Chinese Greeting with 3D Finale clock
-    const finaleClock = this.isLit ? this.storyTime - ACT3_FINALE_START : -1;
+    const finaleClock = this.isLit ? this.storyTime - ACT5_FINALE_START : -1;
     const skyVisibility = Math.max(0, 1 - this.morphValue * 1.35);
     const crownScreen = this.getCrownScreenPosition();
-    this.skyCalligraphy.render(finaleClock, this.isFrozen ? 0 : rawDt, this.elapsed, crownScreen, skyVisibility);
+    this.skyCalligraphy.render(finaleClock, this.isFrozen ? 0 : wallDt, this.elapsed, crownScreen, skyVisibility);
   };
 
   public dispose(): void {
@@ -2199,6 +2471,8 @@ export class ChristmasScene {
     dom.removeEventListener('pointerdown', this.handlePointerDown);
     dom.removeEventListener('pointerup', this.handlePointerUp);
     dom.removeEventListener('pointermove', this.handlePointerMove);
+    this.cosmosCenterpiece.dispose();
+    this.imagingScanOverlay.dispose();
     this.skyCalligraphy.dispose();
     this.controls.dispose();
     this.renderer.dispose();

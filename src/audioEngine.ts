@@ -514,6 +514,43 @@ export class CrystalMusicBox {
     });
   }
 
+  /** Dazzling starburst bloom cascade when the Christmas tree explodes into the Crystal Starfield Cosmos */
+  public playStarburstBloom(): void {
+    if (!this.playing) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime + 0.01;
+    // Warm sparkling bass resonance + glittering ascending crystal arpeggio
+    this.triggerMusicBoxNote(now, 64, 2.2, 0.52, 'harmony');
+    this.triggerMusicBoxNote(now + 0.03, 71, 2.1, 0.48, 'harmony');
+    const burst = [76, 79, 83, 86, 91, 95, 98, 95];
+    burst.forEach((midi, i) => {
+      this.triggerMusicBoxNote(now + 0.04 + i * 0.046, midi, 1.5, 0.64, 'melody');
+    });
+  }
+
+  /** Gentle harmonic sonar & crystal chime when toggling the JNMU Starlight Medical Imaging Easter Egg */
+  public playImagingScanChime(enabled: boolean): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime + 0.01;
+    if (enabled) {
+      // Soft MRI resonant harmonic fifth + ascending crystalline scan pulse
+      this.triggerMusicBoxNote(now, 69, 2.0, 0.42, 'harmony');
+      this.triggerMusicBoxNote(now + 0.04, 76, 1.9, 0.45, 'harmony');
+      const sweep = [81, 84, 88, 93, 96];
+      sweep.forEach((midi, i) => {
+        this.triggerMusicBoxNote(now + 0.06 + i * 0.062, midi, 1.4, 0.56, 'melody');
+      });
+    } else {
+      // Calm descending resolution back to warm tree
+      const notes = [88, 84, 81, 76];
+      notes.forEach((midi, i) => {
+        this.triggerMusicBoxNote(now + i * 0.055, midi, 1.1, 0.44, 'melody');
+      });
+    }
+  }
+
   /** Ethereal snowy cathedral bell cascade when discovering the Harbin Easter Egg */
   public playHarbinChime(): void {
     const ctx = this.ensureContext();

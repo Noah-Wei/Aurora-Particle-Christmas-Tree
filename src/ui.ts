@@ -13,6 +13,8 @@ export interface UIActions {
   onReplay: () => void;
   onCaptureSnapshot: () => Promise<string>;
   onTriggerHarbinEgg: () => void;
+  onToggleImagingMode: () => boolean;
+  onSetImagingMode: (active: boolean) => void;
 }
 
 function escapeHtml(text: string): string {
@@ -34,6 +36,7 @@ export class CardUI {
   private isNebula = false;
   private isFrozen = false;
   private isPure = false;
+  private isImaging = false;
   private gestureActive = false;
   private theme: TreeTheme = 'emerald';
   private musicPopoverOpen = false;
@@ -49,6 +52,7 @@ export class CardUI {
   private gestureBtn!: HTMLButtonElement;
   private gesturePillBtn!: HTMLButtonElement;
   private nebulaBtn!: HTMLButtonElement;
+  private imagingBtn!: HTMLButtonElement;
   private freezeBtn!: HTMLButtonElement;
   private bottomHintEl!: HTMLElement;
   private gestureCursorEl!: HTMLElement;
@@ -60,6 +64,7 @@ export class CardUI {
   private wishTextEl!: HTMLElement;
   private wishProgressEl!: HTMLElement;
   private harbinModalEl!: HTMLElement;
+  private imagingModalEl!: HTMLElement;
   private snapshotModalEl!: HTMLElement;
   private snapshotImgEl!: HTMLImageElement;
   private toastEl!: HTMLElement;
@@ -141,6 +146,14 @@ export class CardUI {
               <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" />
             </svg>
             <span class="dock-tip">星云散开 / 聚合</span>
+          </button>
+
+          <button class="dock-btn dock-btn-imaging" id="btn-imaging" type="button" aria-label="星光影像彩蛋">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" />
+              <path d="M5.5 12h3l1.6-3.4 2.8 6.8 1.8-3.4h3.8" />
+            </svg>
+            <span class="dock-tip" id="tip-imaging">星光影像彩蛋 · 济医限定</span>
           </button>
 
           <button class="dock-btn" id="btn-freeze" type="button" aria-label="定格或继续">
@@ -281,6 +294,77 @@ export class CardUI {
         </div>
       </div>
 
+      <!-- Optional Jining Medical University × Medical Imaging Easter Egg Modal -->
+      <div class="modal-backdrop" id="imaging-modal" role="dialog" aria-modal="true">
+        <div class="modal-sheet imaging-sheet">
+          <button class="modal-close" type="button" data-close="imaging-modal" aria-label="关闭">✕</button>
+          <span class="imaging-corner tl" aria-hidden="true"></span>
+          <span class="imaging-corner tr" aria-hidden="true"></span>
+          <span class="imaging-corner bl" aria-hidden="true"></span>
+          <span class="imaging-corner br" aria-hidden="true"></span>
+
+          <div class="imaging-meta-bar" aria-hidden="true">
+            <span>STAR-MRI 3.0T</span>
+            <span>JNMU · RADIOLOGY</span>
+            <span>SLICE: 12/24</span>
+          </div>
+
+          <div class="imaging-emblem" aria-hidden="true">
+            <svg viewBox="0 0 230 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Radiograph grid ticks -->
+              <path d="M14 48H216" stroke="rgba(116,232,255,0.22)" stroke-width="1" stroke-dasharray="3 4" />
+              <circle cx="115" cy="48" r="38" stroke="rgba(116,232,255,0.25)" stroke-width="1" stroke-dasharray="4 4" />
+              <!-- Translucent X-Ray Christmas tree silhouette -->
+              <path d="M115 11L94 42H104L86 68H101L78 85H152L129 68H144L126 42H136L115 11Z"
+                stroke="url(#xrayGrad)" stroke-width="1.35" fill="rgba(92,220,255,0.08)" stroke-linejoin="round" />
+              <!-- Glowing axial CT scan ellipse across mid-tree -->
+              <ellipse cx="115" cy="52" rx="44" ry="8.5" stroke="#80f0ff" stroke-width="1.2" opacity="0.72" />
+              <!-- ECG starlight sinus heartbeat waveform running cleanly through the tree heart -->
+              <path d="M22 52H76L84 52L90 42L96 63L103 33L110 61L116 48L121 52H208"
+                stroke="url(#ecgGrad)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+              <!-- Soft luminous starlight heart nucleus -->
+              <path d="M115 47C115 44.8 112.2 43.2 110.5 45C108.9 46.7 110.2 49.4 115 52.8C119.8 49.4 121.1 46.7 119.5 45C117.8 43.2 115 44.8 115 47Z"
+                fill="#ffd0e6" opacity="0.92" />
+              <defs>
+                <linearGradient id="xrayGrad" x1="78" y1="11" x2="152" y2="85" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#c4f6ff" />
+                  <stop offset="0.5" stop-color="#5cd8ff" />
+                  <stop offset="1" stop-color="#a2e8ff" />
+                </linearGradient>
+                <linearGradient id="ecgGrad" x1="22" y1="52" x2="208" y2="52" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="rgba(102,228,255,0.25)" />
+                  <stop offset="0.45" stop-color="#8cf4ff" />
+                  <stop offset="0.52" stop-color="#ffd4e8" />
+                  <stop offset="0.6" stop-color="#8cf4ff" />
+                  <stop offset="1" stop-color="rgba(102,228,255,0.25)" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <span class="imaging-tag">✦ 济宁医学院 · 医学影像学限定彩蛋 ✦</span>
+          <h2 class="imaging-title">冬夜星光断层扫描报告</h2>
+
+          <div class="imaging-kv">
+            <div><span class="kv-k">受检星辰</span><span class="kv-v">${escapeHtml(this.config.to)}</span></div>
+            <div><span class="kv-k">检查模态</span><span class="kv-v">3D 星光 MRI · 平安序列</span></div>
+          </div>
+
+          <p class="imaging-text">运河冬雪与太白湖畔的微光穿过层层像素，
+扫描显示：这一整年熬过的解剖图谱、影像物理与漫长夜读，
+都在此刻显影成最清澈闪亮的底片。
+
+<strong>影像结论：未见任何烦恼阴影，满屏皆是平安顺遂与星辰偏爱。</strong></p>
+
+          <div class="imaging-actions">
+            <button class="btn-imaging-keep" id="btn-imaging-keep" type="button">✦ 保留 3D 星光透视赏树</button>
+            <button class="btn-imaging-exit" id="btn-imaging-exit" type="button">退出影像模式</button>
+          </div>
+
+          <p class="imaging-coord">✦ 济宁太白湖畔 · 35.42°N, 116.59°E · 可随时点击右侧开关切换 ✦</p>
+        </div>
+      </div>
+
       <!-- Snapshot Poster Modal -->
       <div class="modal-backdrop" id="snapshot-modal" role="dialog" aria-modal="true">
         <div class="modal-sheet snapshot-sheet">
@@ -304,6 +388,7 @@ export class CardUI {
     this.gestureBtn = this.root.querySelector('#btn-gesture')!;
     this.gesturePillBtn = this.root.querySelector('#btn-gesture-pill')!;
     this.nebulaBtn = this.root.querySelector('#btn-nebula')!;
+    this.imagingBtn = this.root.querySelector('#btn-imaging')!;
     this.freezeBtn = this.root.querySelector('#btn-freeze')!;
     this.bottomHintEl = this.root.querySelector('#bottom-hint-text')!;
     this.gestureCursorEl = this.root.querySelector('#gesture-cursor')!;
@@ -315,6 +400,7 @@ export class CardUI {
     this.wishTextEl = this.root.querySelector('#wish-text')!;
     this.wishProgressEl = this.root.querySelector('#wish-progress')!;
     this.harbinModalEl = this.root.querySelector('#harbin-modal')!;
+    this.imagingModalEl = this.root.querySelector('#imaging-modal')!;
     this.snapshotModalEl = this.root.querySelector('#snapshot-modal')!;
     this.snapshotImgEl = this.root.querySelector('#snapshot-img')!;
     this.toastEl = this.root.querySelector('#toast')!;
@@ -394,6 +480,31 @@ export class CardUI {
       this.showToast(next ? '已化作漫天冬夜星河 ✦' : '星尘重新凝聚为圣诞树 ✦');
     });
 
+    this.imagingBtn.addEventListener('click', () => {
+      this.setMusicPopoverOpen(false);
+      const active = this.actions.onToggleImagingMode();
+      this.setImagingState(active);
+      if (active) {
+        this.setNebulaState(false);
+        this.imagingModalEl.classList.add('is-open');
+      } else {
+        this.imagingModalEl.classList.remove('is-open');
+        this.showToast('已退出星光影像模式 · 恢复原色圣诞树 ✦');
+      }
+    });
+
+    this.root.querySelector('#btn-imaging-keep')!.addEventListener('click', () => {
+      this.imagingModalEl.classList.remove('is-open');
+      this.showToast('3D 星光影像透视已开启 · 再点右侧图标可随时退出 ✦');
+    });
+
+    this.root.querySelector('#btn-imaging-exit')!.addEventListener('click', () => {
+      this.imagingModalEl.classList.remove('is-open');
+      this.actions.onSetImagingMode(false);
+      this.setImagingState(false);
+      this.showToast('已退出星光影像模式 · 恢复原色圣诞树 ✦');
+    });
+
     this.freezeBtn.addEventListener('click', () => {
       this.setMusicPopoverOpen(false);
       const frozen = this.actions.onToggleFreeze();
@@ -405,6 +516,7 @@ export class CardUI {
       this.setMusicPopoverOpen(false);
       this.setFrozenState(false);
       this.setNebulaState(false);
+      this.setImagingState(false);
       this.actions.onReplay();
       this.showToast('重新为你点亮整棵圣诞树 ✦');
     });
@@ -454,7 +566,7 @@ export class CardUI {
       });
     });
 
-    [this.wishModalEl, this.harbinModalEl, this.snapshotModalEl].forEach((modal) => {
+    [this.wishModalEl, this.harbinModalEl, this.imagingModalEl, this.snapshotModalEl].forEach((modal) => {
       modal.addEventListener('click', (e) => {
         if (e.target === modal) {
           modal.classList.remove('is-open');
@@ -468,6 +580,7 @@ export class CardUI {
       if (e.key === 'Escape') {
         this.wishModalEl.classList.remove('is-open');
         this.harbinModalEl.classList.remove('is-open');
+        this.imagingModalEl.classList.remove('is-open');
         this.snapshotModalEl.classList.remove('is-open');
         this.setMusicPopoverOpen(false);
         if (this.isPure) this.setPureMode(false);
@@ -477,6 +590,7 @@ export class CardUI {
       if (
         this.wishModalEl.classList.contains('is-open') ||
         this.harbinModalEl.classList.contains('is-open') ||
+        this.imagingModalEl.classList.contains('is-open') ||
         this.snapshotModalEl.classList.contains('is-open')
       ) {
         return;
@@ -492,6 +606,7 @@ export class CardUI {
       } else if (e.key === 'r' || e.key === 'R') {
         this.setFrozenState(false);
         this.setNebulaState(false);
+        this.setImagingState(false);
         this.actions.onReplay();
         this.showToast('重新点亮圣诞树 ✦');
       }
@@ -537,6 +652,15 @@ export class CardUI {
   public setNebulaState(isNebula: boolean): void {
     this.isNebula = isNebula;
     this.nebulaBtn.classList.toggle('is-active', this.isNebula);
+  }
+
+  public setImagingState(active: boolean): void {
+    this.isImaging = active;
+    this.imagingBtn.classList.toggle('is-imaging-active', this.isImaging);
+    const tip = this.root.querySelector('#tip-imaging');
+    if (tip) {
+      tip.textContent = active ? '退出星光影像模式' : '星光影像彩蛋 · 济医限定';
+    }
   }
 
   public setFrozenState(frozen: boolean): void {
