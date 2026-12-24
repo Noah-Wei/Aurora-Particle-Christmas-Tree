@@ -1,6 +1,6 @@
 {
   "name": "aurora-particle-christmas-card",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "type": "module",
   "description": "A romantic 3D particle Christmas tree interactive greeting card with dual themes, a 5-act starburst-to-crystal-cosmos choreography, star-pen calligraphy, local MediaPipe hand gestures, a pure Web Audio music box, and Harbin & JNMU Medical Imaging Easter eggs.",

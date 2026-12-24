@@ -93,19 +93,22 @@ export class SkyCalligraphyOverlay {
    */
   private bakeTitleGlyph(): void {
     const isLandscape = this.width >= this.height * 1.05 && this.width >= 760;
+    const isNarrowPhone = !isLandscape && this.width < 560;
     const fontSize = Math.round(
       isLandscape
         ? Math.max(40, Math.min(62, this.width * 0.045))
-        : Math.max(30, Math.min(44, this.width * 0.1))
+        : isNarrowPhone
+          ? Math.max(25, Math.min(35, (this.width - 64) * 0.102))
+          : Math.max(36, Math.min(48, this.width * 0.068))
     );
-    const padX = Math.round(fontSize * 0.65);
-    const padY = Math.round(fontSize * 0.5);
+    const padX = Math.round(fontSize * 0.56);
+    const padY = Math.round(fontSize * 0.44);
 
     const fontSpec = `italic 400 ${fontSize}px "Snell Roundhand", "Segoe Script", "Apple Chancery", "Brush Script MT", Georgia, "Palatino Linotype", serif`;
     this.titleCtx.font = fontSpec;
     const measured = this.titleCtx.measureText('Merry Christmas');
     const cw = Math.ceil(measured.width + padX * 2);
-    const ch = Math.ceil(fontSize * 1.62 + padY);
+    const ch = Math.ceil(fontSize * 1.56 + padY);
 
     this.titleCanvas.width = Math.max(1, cw);
     this.titleCanvas.height = Math.max(1, ch);
@@ -125,11 +128,20 @@ export class SkyCalligraphyOverlay {
     tctx.fillStyle = '#ffffff';
     tctx.fillText('Merry Christmas', cw / 2, ch / 2);
 
-    // Cinema side-by-side layout on landscape (tree+heart left, calligraphy right); stacked top sky on portrait!
-    const anchorCenterX = isLandscape ? this.width * 0.67 : this.width * 0.5;
-    const topOffset = isLandscape ? Math.max(96, this.height * 0.26) : Math.max(46, this.height * 0.055);
+    // Cinema side-by-side on desktop/landscape tablet; safely centered below "Noah" & clear of right dock on portrait phone/tablet!
+    const rightSafeMargin = isLandscape ? 68 : isNarrowPhone ? 52 : 64;
+    const anchorCenterX = isLandscape
+      ? this.width * 0.67
+      : isNarrowPhone
+        ? (this.width - rightSafeMargin + 12) * 0.5
+        : this.width * 0.5;
+    const topOffset = isLandscape
+      ? Math.max(96, this.height * 0.26)
+      : isNarrowPhone
+        ? Math.max(70, this.height * 0.086)
+        : Math.max(78, this.height * 0.072);
     this.titleBounds = {
-      x: Math.max(12, Math.min(this.width - cw - 68, anchorCenterX - cw / 2)),
+      x: Math.max(10, Math.min(this.width - cw - rightSafeMargin, anchorCenterX - cw / 2)),
       y: topOffset,
       w: cw,
       h: ch,
@@ -314,11 +326,12 @@ export class SkyCalligraphyOverlay {
     // 2. Warm serif Chinese blessing directly beneath "Merry Christmas" aligned cleanly with title center
     if (greetingAlpha > 0.005) {
       const isLandscape = this.width >= this.height * 1.05 && this.width >= 760;
+      const isNarrowPhone = !isLandscape && this.width < 560;
       const centerX = bx + bw / 2;
-      const toFontSize = isLandscape ? 15.5 : 13;
-      const bodyFontSize = isLandscape ? 18 : 13.5;
-      const lineGap = isLandscape ? 32 : 22;
-      const baseY = by + bh + (isLandscape ? 14 : 2);
+      const toFontSize = isLandscape ? 15.5 : isNarrowPhone ? 12.5 : 15;
+      const bodyFontSize = isLandscape ? 18 : isNarrowPhone ? 13 : 16.5;
+      const lineGap = isLandscape ? 32 : isNarrowPhone ? 21 : 28;
+      const baseY = by + bh + (isLandscape ? 14 : isNarrowPhone ? 2 : 8);
       const liftY = (1 - greetingAlpha) * 10;
 
       ctx.save();
@@ -327,7 +340,11 @@ export class SkyCalligraphyOverlay {
       ctx.globalAlpha = visibility * greetingAlpha;
 
       const serifStack = '"Songti SC", "STSong", "Noto Serif SC", Georgia, "Times New Roman", serif';
-      const maxLineW = isLandscape ? Math.min(500, this.width * 0.44) : this.width - 32;
+      const maxLineW = isLandscape
+        ? Math.min(500, this.width * 0.44)
+        : isNarrowPhone
+          ? Math.max(220, this.width - 74)
+          : Math.min(560, this.width - 120);
 
       // Recipient dedication line ("✦ 致 小铄同学 ✦")
       ctx.font = `500 ${toFontSize}px ${serifStack}`;

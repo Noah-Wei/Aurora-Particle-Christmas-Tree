@@ -1245,15 +1245,17 @@ export class ChristmasScene {
       );
       this.sophiaPoints.scale.setScalar(scale);
     } else {
-      const rightOffset = halfW * 0.42;
-      const desiredHeightWorld = halfH * 0.34;
+      // Portrait phone & portrait tablet: nestle St. Sophia on the open left starry shoreline (clear of the right dock!)
+      const isNarrow = this.camera.aspect < 0.62;
+      const leftOffset = -halfW * (isNarrow ? 0.56 : 0.62);
+      const desiredHeightWorld = halfH * (isNarrow ? 0.25 : 0.30);
       const scale = desiredHeightWorld / 6.45;
-      const baseY = this.controls.target.y - halfH * 0.52;
+      const baseY = this.controls.target.y - halfH * (isNarrow ? 0.42 : 0.48);
 
       this.sophiaPoints.position.set(
-        forwardX * depth + rightX * rightOffset,
+        forwardX * depth + rightX * leftOffset,
         baseY,
-        forwardZ * depth + rightZ * rightOffset
+        forwardZ * depth + rightZ * leftOffset
       );
       this.sophiaPoints.scale.setScalar(scale);
     }

@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.1] - 2026-12-24
+
+### Improved
+- **手机与平板精细适配打磨**：
+  - 优化窄屏手机竖屏（如 `390×844`）顶部星穹 `Merry Christmas` 与中文祝福语的安全居中通道与顶部留白，彻底避让左上角 `Noah` 徽标与右侧 9 枚工具栏按钮，并与下方 3D 鎏金爱心保持舒展间距；
+  - 竖屏模式下将哈尔滨圣索菲亚教堂远景剪影移至树体左侧空旷湖岸线，避开右侧工具栏；
+  - 手机横屏矮屏（`max-height: 500px`，如 `844×390`）下右侧 9 枚按钮自动折叠为紧凑 2 列宫格，杜绝底部裁切；
+  - 优化小屏手机（`max-width: 480px`）下济医影像报告弹窗双按钮纵向堆叠与 `dvh` 动态可视高度适配，在 iPhone 竖/横屏与 iPad 平板视口均通过实机验证。
+
 ## [2.1.0] - 2026-12-24
 
 ### Added
